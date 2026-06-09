@@ -1,0 +1,32 @@
+{
+  "name": "@anvita/realfi-yield-marshall",
+  "version": "1.0.0",
+  "description": "Anvita Flow Agent Skill: securely allocate stablecoins from ZK-KYC compliant wallets into RealFi yield vaults on Pharos L1.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "tool-definition.json"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "keywords": ["pharos", "realfi", "rwa", "agent-skill", "anvita", "viem", "defi"],
+  "license": "MIT",
+  "dependencies": {
+    "viem": "^2.21.0"
+  },
+  "devDependencies": {
+    "@vercel/node": "^3.2.0",
+    "typescript": "^5.5.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

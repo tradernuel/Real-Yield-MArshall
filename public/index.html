@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RealFi Yield Marshall</title>
+    <style>
+      :root {
+        --bg: #0b0e14;
+        --panel: #141925;
+        --panel-2: #1b2130;
+        --line: #28303f;
+        --text: #e6eaf2;
+        --muted: #8b94a7;
+        --accent: #5b8cff;
+        --green: #3ad29f;
+        --amber: #ffcc66;
+        --red: #ff6b6b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: radial-gradient(1200px 600px at 70% -10%, #16203a 0%, var(--bg) 55%);
+        color: var(--text);
+        min-height: 100vh;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+      header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
+      header p { color: var(--muted); margin: 0 0 28px; }
+      .badge {
+        display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px;
+        background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+      }
+      .panel {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+        padding: 20px 22px; margin-bottom: 20px;
+      }
+      .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 14px; }
+      .statusgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+      .statusgrid div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+      .statusgrid span:first-child { color: var(--muted); }
+      .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+      .dot.ok { background: var(--green); }
+      .dot.warn { background: var(--amber); }
+      .dot.bad { background: var(--red); }
+      label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+      input {
+        width: 100%; padding: 11px 12px; border-radius: 9px; border: 1px solid var(--line);
+        background: var(--panel-2); color: var(--text); font-size: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      input:focus { outline: none; border-color: var(--accent); }
+      button {
+        margin-top: 20px; width: 100%; padding: 13px; border: none; border-radius: 9px;
+        background: var(--accent); color: white; font-size: 15px; font-weight: 600; cursor: pointer;
+      }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      pre {
+        background: #0a0d13; border: 1px solid var(--line); border-radius: 10px; padding: 16px;
+        overflow: auto; font-size: 13px; margin: 0; white-space: pre-wrap; word-break: break-word;
+      }
+      .note { font-size: 12.5px; color: var(--muted); margin-top: 14px; line-height: 1.6; }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <span class="badge">Anvita Flow · Pharos L1</span>
+        <h1>RealFi Yield Marshall</h1>
+        <p>Allocate stablecoins from a ZK-KYC compliant wallet into a RealFi yield vault.</p>
+      </header>
+
+      <section class="panel">
+        <h2>Service status</h2>
+        <div class="statusgrid" id="status">
+          <div><span>Endpoint</span><span id="s-ok">checking…</span></div>
+          <div><span>Chain ID</span><span id="s-chain">—</span></div>
+          <div><span>Compliance registry</span><span id="s-reg">—</span></div>
+          <div><span>Signer</span><span id="s-signer">—</span></div>
+          <div><span>API key gate</span><span id="s-key">—</span></div>
+          <div><span>RPC</span><span id="s-rpc">—</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Execute allocation</h2>
+        <form id="form">
+          <label>Operator API key (Authorization: Bearer)</label>
+          <input id="apikey" type="password" placeholder="SKILL_API_KEY" autocomplete="off" />
+
+          <label>Source address (ZK-KYC compliant wallet)</label>
+          <input id="source_address" placeholder="0x…" />
+
+          <label>Target vault address (ERC-4626 RealFi vault)</label>
+          <input id="target_vault_address" placeholder="0x…" />
+
+          <label>Token address (stablecoin)</label>
+          <input id="token_address" placeholder="0x…" />
+
+          <label>Amount (human-readable, e.g. 1500.50)</label>
+          <input id="amount" placeholder="100.0" />
+
+          <button type="submit" id="submit">Allocate</button>
+        </form>
+        <p class="note">
+          This is an operator console — the API key is sent from your browser to gate the
+          endpoint, so treat it like a password and only open this page on a trusted device.
+          Calls only succeed once the registry, vault, and signer are configured server-side.
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Result</h2>
+        <pre id="result">No call yet.</pre>
+      </section>
+    </div>
+
+    <script>
+      function setDot(el, state, text) {
+        const cls = state === "ok" ? "ok" : state === "warn" ? "warn" : "bad";
+        el.innerHTML = '<span class="dot ' + cls + '"></span>' + text;
+      }
+
+      async function loadHealth() {
+        try {
+          const r = await fetch("/api/health");
+          const h = await r.json();
+          setDot(document.getElementById("s-ok"), h.ok ? "ok" : "warn", h.ok ? "reachable" : "chain mismatch");
+          document.getElementById("s-chain").textContent =
+            h.chainId + (h.expectedChainId && h.chainId !== h.expectedChainId ? " (expected " + h.expectedChainId + ")" : "");
+          setDot(document.getElementById("s-reg"), h.complianceRegistryConfigured ? "ok" : "bad",
+            h.complianceRegistryConfigured ? "configured" : "missing");
+          setDot(document.getElementById("s-signer"), h.signerConfigured ? "ok" : "bad",
+            h.signerConfigured ? "configured" : "missing");
+          setDot(document.getElementById("s-key"), h.apiKeyConfigured ? "ok" : "bad",
+            h.apiKeyConfigured ? "enabled" : "OPEN — set SKILL_API_KEY");
+          document.getElementById("s-rpc").textContent = h.rpc || "default";
+        } catch (e) {
+          setDot(document.getElementById("s-ok"), "bad", "unreachable");
+        }
+      }
+
+      document.getElementById("form").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const btn = document.getElementById("submit");
+        const out = document.getElementById("result");
+        const key = document.getElementById("apikey").value.trim();
+        const body = {
+          source_address: document.getElementById("source_address").value.trim(),
+          target_vault_address: document.getElementById("target_vault_address").value.trim(),
+          token_address: document.getElementById("token_address").value.trim(),
+          amount: document.getElementById("amount").value.trim(),
+        };
+        btn.disabled = true;
+        btn.textContent = "Allocating…";
+        out.textContent = "Submitting…";
+        try {
+          const r = await fetch("/api/allocate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+            body: JSON.stringify(body),
+          });
+          const json = await r.json();
+          out.textContent = "HTTP " + r.status + "\n\n" + JSON.stringify(json, null, 2);
+        } catch (e) {
+          out.textContent = "Request failed: " + e;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Allocate";
+        }
+      });
+
+      loadHealth();
+    </script>
+  </body>
+</html>

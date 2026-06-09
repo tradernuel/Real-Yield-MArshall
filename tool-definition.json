@@ -1,0 +1,54 @@
+{
+  "name": "execute_realfi_allocation",
+  "version": "1.0.0",
+  "description": "Allocates assets from a specified ZK-KYC compliant wallet address to a selected RealFi yield vault on Pharos L1.",
+  "category": "realfi.yield",
+  "network": {
+    "name": "Pharos Devnet",
+    "chainId": 2525,
+    "rpcUrl": "https://devnet.dplabs-internal.com"
+  },
+  "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "source_address": {
+        "type": "string",
+        "pattern": "^0x[a-fA-F0-9]{40}$",
+        "description": "The user wallet (EOA or smart account) that funds the allocation. MUST hold a valid on-chain ZK-KYC compliance attestation; the skill verifies this before moving any assets and aborts if the flag is missing or revoked."
+      },
+      "target_vault_address": {
+        "type": "string",
+        "pattern": "^0x[a-fA-F0-9]{40}$",
+        "description": "The RealFi / RWA yield vault contract (e.g. a Centrifuge or Morpho-style ERC-4626 vault) that will receive the deposit on Pharos L1."
+      },
+      "token_address": {
+        "type": "string",
+        "pattern": "^0x[a-fA-F0-9]{40}$",
+        "description": "The ERC-20 stablecoin contract address (e.g. USDC) to allocate. Must be an asset accepted by the target vault."
+      },
+      "amount": {
+        "type": "string",
+        "pattern": "^[0-9]+(\\.[0-9]+)?$",
+        "description": "Human-readable decimal amount of the stablecoin to allocate (e.g. \"1500.50\"). Passed as a string to avoid floating-point precision loss; the skill scales it by the token's on-chain decimals."
+      }
+    },
+    "required": ["source_address", "target_vault_address", "token_address", "amount"]
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "status": { "type": "string", "enum": ["success", "reverted", "skipped"] },
+      "approvalTxHash": { "type": ["string", "null"] },
+      "depositTxHash": { "type": ["string", "null"] },
+      "sharesReceived": { "type": ["string", "null"] },
+      "error": { "type": ["object", "null"] }
+    },
+    "required": ["status"]
+  },
+  "safety": {
+    "requiresCompliance": true,
+    "irreversible": true,
+    "movesFunds": true
+  }
+}
