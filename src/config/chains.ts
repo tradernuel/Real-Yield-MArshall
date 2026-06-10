@@ -1,52 +1,74 @@
-import { defineChain } from "viem";
+import { defineChain, type Chain } from "viem";
 
 /**
- * Pharos Devnet chain definition.
+ * Pharos network definitions — single source of truth.
  *
- * ⚠️ VERIFY BEFORE PRODUCTION USE:
- * The values below are the devnet endpoint provided by the integration spec.
- * Public chain registries currently list:
- *   - Pharos Testnet:          chainId 688688
- *   - Pharos Atlantic Testnet: chainId 688689 (rpc: https://atlantic.dplabs-internal.com)
+ * Verified values (chainlist.org + docs.pharos.xyz, June 2026):
  *   - Pharos Mainnet:          chainId 1672
- * Devnet (2525) is a private/internal id and is NOT on ChainList. Confirm the
- * live value by calling `eth_chainId` against the RPC before deploying:
- *   curl -s -X POST https://devnet.dplabs-internal.com \
- *     -H 'content-type: application/json' \
- *     -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}'
+ *   - Pharos Testnet:          chainId 688688
+ *   - Pharos Atlantic Testnet: chainId 688689 (rpc atlantic.dplabs-internal.com)
  *
- * Keep this file as the ONLY place network constants live so a chain swap is a
- * one-line change for every downstream module.
+ * ⚠️ RPC endpoints below are the documented dplabs hosts. Some are gated / may
+ * require an access key (e.g. a ZAN keyed endpoint). ALWAYS allow an override
+ * via the PHAROS_RPC_URL env var, and confirm with eth_chainId before relying
+ * on a live network. The old internal devnet (2525) is intentionally dropped —
+ * it is not reachable from outside Pharos infra.
  */
-export const pharosDevnet = defineChain({
-  id: 2525,
-  name: "Pharos Devnet",
-  nativeCurrency: {
-    // Gas token on Pharos test networks is PHRS. Adjust if the devnet differs.
-    name: "Pharos",
-    symbol: "PHRS",
-    decimals: 18,
-  },
-  rpcUrls: {
-    default: { http: ["https://devnet.dplabs-internal.com"] },
-  },
-  blockExplorers: {
-    default: {
-      name: "Pharos Explorer",
-      url: "https://pharos-testnet.socialscan.io",
-    },
-  },
+
+const PHRS = { name: "Pharos", symbol: "PHRS", decimals: 18 } as const;
+
+export const pharosMainnet = defineChain({
+  id: 1672,
+  name: "Pharos",
+  nativeCurrency: PHRS,
+  rpcUrls: { default: { http: ["https://mainnet.dplabs-internal.com"] } },
+  blockExplorers: { default: { name: "PharosScan", url: "https://pharosscan.xyz" } },
+});
+
+export const pharosTestnet = defineChain({
+  id: 688688,
+  name: "Pharos Testnet",
+  nativeCurrency: PHRS,
+  rpcUrls: { default: { http: ["https://testnet.dplabs-internal.com"] } },
+  blockExplorers: { default: { name: "PharosScan Testnet", url: "https://testnet.pharosscan.xyz" } },
   testnet: true,
 });
 
+export const pharosAtlantic = defineChain({
+  id: 688689,
+  name: "Pharos Atlantic Testnet",
+  nativeCurrency: PHRS,
+  rpcUrls: { default: { http: ["https://atlantic.dplabs-internal.com"] } },
+  blockExplorers: { default: { name: "PharosScan Atlantic", url: "https://atlantic.pharosscan.xyz" } },
+  testnet: true,
+});
+
+export type PharosNetwork = "mainnet" | "testnet" | "atlantic";
+
+/** Resolve a chain from a network name (defaults to mainnet, like the spec). */
+export function selectPharosChain(network?: string): Chain {
+  switch ((network ?? "mainnet").toLowerCase()) {
+    case "testnet":
+      return pharosTestnet;
+    case "atlantic":
+      return pharosAtlantic;
+    default:
+      return pharosMainnet;
+  }
+}
+
 /**
- * Default transaction tuning for Pharos' parallel-EVM environment.
- * Pharos targets high TPS with ~1s blocks, so we keep a tight confirmation
- * wait and let viem estimate fees per-tx. Override per-call where needed.
+ * The active chain, selected by PHAROS_NETWORK (mainnet | testnet | atlantic).
+ * Default: mainnet (1672). Set PHAROS_NETWORK=testnet for 688688.
+ */
+export const pharosChain = selectPharosChain(process.env.PHAROS_NETWORK);
+
+/**
+ * Tx tuning for Pharos' fast, parallel-EVM blocks. Receipt timeout sits under
+ * common serverless function limits so a slow tx surfaces a clean TX_TIMEOUT
+ * instead of being hard-killed by the host.
  */
 export const PHAROS_TX_DEFAULTS = {
-  /** Blocks to wait before treating a tx as final. */
   confirmations: 1,
-  /** Hard ceiling (ms) we wait for a receipt before surfacing a timeout. */
-  receiptTimeoutMs: 60_000,
+  receiptTimeoutMs: 45_000,
 } as const;

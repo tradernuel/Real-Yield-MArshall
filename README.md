@@ -1,116 +1,73 @@
-# RealFi Yield Marshall — Anvita Flow Agent Skill
+# RealFi Yield Marshall
 
-An onchain Agent Skill that lets an autonomous agent move stablecoins from a
-**ZK-KYC compliant** wallet into a **RealFi / RWA yield vault** (Centrifuge- or
-Morpho-style ERC-4626) on **Pharos L1**.
+**SKILL NAME:** RealFi-Yield-Marshall
 
-Tool: `execute_realfi_allocation` — params: `source_address`,
-`target_vault_address`, `token_address`, `amount`.
+**SHORT DESCRIPTION:**
+An AI agent skill that discovers, compares, and routes stablecoin capital into
+the best risk-adjusted **RealFi / RWA yield** on **Pharos L1** — through
+ZK-KYC-gated, Centrifuge- or Morpho-style ERC-4626 vaults — and flags where
+you're losing yield or how easily you can exit. Ask in plain language ("best
+RealFi yield on Pharos?", "where am I losing yield?", "put 50 USDC to work") and
+it reads live per-vault state, ranks accessible vaults risk-adjusted (excludes
+inactive/full vaults and wallets that fail the on-chain ZK-KYC gate), and
+supplies into the best one. Two intelligence commands round it out: **drag**
+(idle capital) and **risk** (ZK-KYC compliance + vault exit/redemption distance).
 
-## Layout
+**GITHUB:** _<add your repo URL>_
 
-```
-realfi-yield-marshall/
-├── tool-definition.json     # Standalone JSON schema for Agent Center registration
-├── package.json
-├── tsconfig.json
-└── src/
-    ├── index.ts             # Tool definition + handler + public exports (entry)
-    ├── allocation.ts        # executeAllocation + concurrency-aware batch
-    ├── compliance.ts        # ZK-KYC verification (verifyCompliance)
-    ├── clients.ts           # Pharos public client + argument validation
-    ├── abis.ts              # ERC20 / ERC4626 vault / compliance registry ABIs
-    ├── errors.ts            # Typed AllocationError + viem error classifier
-    ├── types.ts             # Shared types (params, context, results)
-    └── config/chains.ts     # Pharos chain definition (single source of truth)
-```
+**DEMO:** _<add your demo URL>_
 
-## Security & design decisions
+## HOW TO USE
 
-- **No private keys in the skill.** Signing is delegated to the host via
-  `ExecutionContext.getWalletClientForAddress(address)`. In a multi-wallet
-  agent the runtime maps an address to the correct signer (KMS / MPC / hardware
-  / vault). The skill only ever gets a ready `WalletClient`.
-- **Fail-closed compliance gate.** `verifyCompliance` runs before any asset
-  movement; a failed *read* is treated as non-compliant, never compliant.
-- **Allowance-before-approve.** `approve` only fires when the existing allowance
-  is short, and approves the **exact** amount (least privilege), not unlimited.
-- **Simulate before broadcast.** Every state-changing call is run through
-  `simulateContract` first, so reverts surface as typed errors before gas spend.
-- **Vault asset assertion.** The skill confirms `vault.asset() == token_address`
-  before depositing the wrong token.
-- **Typed errors.** All failures resolve to a structured `AllocationResult` with
-  an `error.code` (`NOT_COMPLIANT`, `INSUFFICIENT_BALANCE`, `DEPOSIT_REVERTED`,
-  `GAS_ESTIMATION_FAILED`, `TX_TIMEOUT`, …) the agent can branch on.
-- **Parallel-EVM aware.** `executeBatchAllocations` fans out *independent*
-  allocations with `Promise.allSettled` to use Pharos' concurrent execution;
-  approve→deposit within one allocation stays sequential, and allocations
-  sharing one EOA should be serialized to avoid nonce collisions.
+Install by telling Claude/Codex: *"Install the RealFi Yield Marshall skill from
+[repo]"*, or place `SKILL.md` + `scripts/` in
+`~/.claude/skills/realfi-yield-marshall/`.
 
-## ⚠️ Verify the network config before mainnet/production
-
-`src/config/chains.ts` ships with the devnet values from the spec
-(`chainId 2525`, `https://devnet.dplabs-internal.com`). Public registries list
-the **Testnet as 688688**, **Atlantic testnet as 688689**, and **Mainnet as
-1672** — `2525` is a private/internal id not on ChainList. Confirm against the
-live node before relying on it:
-
-```bash
-curl -s -X POST https://devnet.dplabs-internal.com \
-  -H 'content-type: application/json' \
-  -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}'
-```
-
-Change the chain in **one place** (`config/chains.ts`) and every module follows.
-
-## Install & build
+Then:
 
 ```bash
 npm install
-npm run typecheck   # strict, no emit
-npm run build       # -> dist/
+cp .env.example .env      # set PRIVATE_KEY, COMPLIANCE_REGISTRY_ADDRESS, REALFI_VAULTS
 ```
 
-## Usage
+**Commands:**
+`discover` (best yield, read-only), `drag` (where you're losing yield), `risk`
+(compliance + exit distance), `allocate --vault 0x --token 0x --amount 50`,
+`position`, `withdraw --vault 0x --amount 50`.
 
-```ts
-import {
-  handleExecuteRealfiAllocation,
-  createPharosPublicClient,
-} from "@anvita/realfi-yield-marshall";
-import { createWalletClient, http, type Account } from "viem";
-import { pharosDevnet } from "@anvita/realfi-yield-marshall";
+Read-only commands accept `--address 0xWallet`; writes use `PRIVATE_KEY`. Run via
+`npx tsx scripts/cli.ts <command>` or the npm aliases (`npm run discover`, etc.).
 
-const publicClient = createPharosPublicClient();
+## SUPPORTED FRAMEWORKS
 
-const ctx = {
-  publicClient,
-  complianceRegistryAddress: "0xYourComplianceRegistry",
-  // Host owns key management; return a signer bound to `address`.
-  getWalletClientForAddress: async (address) => {
-    const account: Account = /* resolve from your KMS/MPC/vault */ undefined!;
-    return createWalletClient({ account, chain: pharosDevnet, transport: http() });
-  },
-} as const;
+Standard Agent Skills format — ships `SKILL.md` (Claude Code), `AGENTS.md`
+(Codex), and `CLAUDE.md`. **TypeScript + Node 20+ + viem v2.** Optional extras:
+a Vercel HTTP wrapper (`api/`, autonomous-agent custody) and a wallet-connect web
+UI (`public/`, user custody — MetaMask / Rabby / WalletConnect).
 
-const result = await handleExecuteRealfiAllocation(
-  {
-    source_address: "0xUserWallet",
-    target_vault_address: "0xRealFiVault",
-    token_address: "0xUSDC",
-    amount: "1500.50",
-  },
-  ctx,
-);
+## NOTES / DEPENDENCIES
 
-// -> { status: "success", approvalTxHash, depositTxHash, sharesReceived, error: null }
-```
+Deps: `viem`, `tsx`, `typescript`. Network: **Pharos mainnet (1672)** default;
+`PHAROS_NETWORK=testnet` for **688688**, `atlantic` for **688689**. Chain IDs
+verified against chainlist.org + docs.pharos.xyz; the built-in dplabs RPC hosts
+may be gated, so override with `PHAROS_RPC_URL` (e.g. a ZAN keyed endpoint) and
+confirm with `eth_chainId`. Reserves/vaults are read live: `discover` ranks from
+the configured `REALFI_VAULTS` via `asset()` / `totalAssets()` / `maxDeposit()`,
+auto-including new vaults and excluding inactive/full ones. `risk` uses the
+vault's own `convertToAssets` / `maxRedeem` and the ZK-KYC registry's
+`isVerified` / `kycStatus`.
 
-## Notes
+> **Honest status:** the compliance-registry and vault ABIs model real Pharos
+> RealFi contracts but ship as interfaces — supply your own deployed
+> `COMPLIANCE_REGISTRY_ADDRESS` and `REALFI_VAULTS`. Unlike a fully-shipped
+> submission, **no on-chain transactions are verified yet**; wire real addresses
+> on testnet (688688) and run `discover` → `allocate` to confirm.
 
-- ABIs are intentionally minimal and `as const` for full viem type inference —
-  no codegen required. Swap in the real vault/registry ABIs when addresses are
-  finalized.
-- The compliance registry interface (`isVerified` / `kycStatus`) models the
-  ZK-KYC gate; point `complianceRegistryAddress` at the real Pharos attestation
-  contract and adjust the ABI if its surface differs.
+## SAFETY
+
+Vault asset re-checked before supply (`vault.asset() == token`); ZK-KYC gate is
+**fail-closed** (a failed compliance read is never treated as compliant); balance
++ capacity checks before deposit; approvals are the **exact** amount and scoped
+to the target vault (no unlimited approvals, and only when allowance is short);
+every state-changing call is **simulated before broadcast**; `PRIVATE_KEY` is
+read from env and **never logged**.

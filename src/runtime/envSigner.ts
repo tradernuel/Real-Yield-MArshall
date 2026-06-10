@@ -8,7 +8,7 @@ import {
   type WalletClient,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { pharosDevnet } from "../config/chains.js";
+import { pharosChain } from "../config/chains.js";
 import { AllocationError } from "../errors.js";
 
 type WalletResolver = (
@@ -48,17 +48,31 @@ export function createEnvWalletResolver(): WalletResolver {
     const account = privateKeyToAccount(pk);
     const wallet = createWalletClient({
       account,
-      chain: pharosDevnet,
+      chain: pharosChain,
       transport: http(rpcUrl),
     });
     return wallet as WalletClient & { account: Account };
   };
 }
 
+/**
+ * Address derived from the single env key (PRIVATE_KEY / AGENT_PRIVATE_KEY),
+ * used as the default --address for read-only CLI commands. Null if unset.
+ */
+export function defaultSignerAddress(): Address | null {
+  const single = process.env.PRIVATE_KEY ?? process.env.AGENT_PRIVATE_KEY;
+  if (!single || single.length === 0) return null;
+  try {
+    return privateKeyToAccount(normalizeKey(single)).address;
+  } catch {
+    return null;
+  }
+}
+
 function loadKeysFromEnv(): Map<Address, Hex> {
   const map = new Map<Address, Hex>();
 
-  const single = process.env.AGENT_PRIVATE_KEY;
+  const single = process.env.PRIVATE_KEY ?? process.env.AGENT_PRIVATE_KEY;
   if (single && single.length > 0) {
     const pk = normalizeKey(single);
     map.set(privateKeyToAccount(pk).address, pk);

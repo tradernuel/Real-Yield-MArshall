@@ -3,175 +3,480 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>RealFi Yield Marshall</title>
+    <title>RealFi Yield Marshall · Pharos L1</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <style>
       :root {
-        --bg: #0b0e14;
-        --panel: #141925;
-        --panel-2: #1b2130;
-        --line: #28303f;
-        --text: #e6eaf2;
-        --muted: #8b94a7;
-        --accent: #5b8cff;
-        --green: #3ad29f;
-        --amber: #ffcc66;
-        --red: #ff6b6b;
+        --bg: #060912;
+        --glass: rgba(20, 26, 42, 0.55);
+        --glass-2: rgba(30, 38, 60, 0.5);
+        --line: rgba(120, 140, 190, 0.16);
+        --line-2: rgba(120, 140, 190, 0.28);
+        --text: #eaf0fb;
+        --muted: #93a0bd;
+        --c1: #6d5cff;   /* violet */
+        --c2: #21d4fd;   /* cyan   */
+        --c3: #b16cea;   /* magenta*/
+        --green: #43e6a8;
+        --amber: #ffcf6b;
+        --red: #ff6b81;
       }
       * { box-sizing: border-box; }
+      html, body { margin: 0; }
       body {
-        margin: 0;
-        font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-        background: radial-gradient(1200px 600px at 70% -10%, #16203a 0%, var(--bg) 55%);
+        font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
         color: var(--text);
+        background: var(--bg);
         min-height: 100vh;
+        overflow-x: hidden;
       }
-      .wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
-      header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
-      header p { color: var(--muted); margin: 0 0 28px; }
-      .badge {
-        display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px;
-        background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+      .mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+
+      /* ---- animated gradient mesh background ---- */
+      .bg { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+      .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.55; }
+      .orb.a { width: 520px; height: 520px; background: var(--c1); top: -160px; left: -120px; animation: float1 18s ease-in-out infinite; }
+      .orb.b { width: 480px; height: 480px; background: var(--c2); top: 10%; right: -160px; animation: float2 22s ease-in-out infinite; }
+      .orb.c { width: 420px; height: 420px; background: var(--c3); bottom: -180px; left: 30%; animation: float3 20s ease-in-out infinite; }
+      @keyframes float1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(60px,40px)} }
+      @keyframes float2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-50px,60px)} }
+      @keyframes float3 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(40px,-50px)} }
+      .grid-overlay {
+        position: fixed; inset: 0; z-index: -1;
+        background-image: linear-gradient(rgba(120,140,190,0.04) 1px, transparent 1px),
+                          linear-gradient(90deg, rgba(120,140,190,0.04) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(circle at 50% 0%, black, transparent 80%);
       }
-      .panel {
-        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-        padding: 20px 22px; margin-bottom: 20px;
-      }
-      .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 14px; }
-      .statusgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
-      .statusgrid div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
-      .statusgrid span:first-child { color: var(--muted); }
-      .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
-      .dot.ok { background: var(--green); }
-      .dot.warn { background: var(--amber); }
-      .dot.bad { background: var(--red); }
-      label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
-      input {
-        width: 100%; padding: 11px 12px; border-radius: 9px; border: 1px solid var(--line);
-        background: var(--panel-2); color: var(--text); font-size: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-      input:focus { outline: none; border-color: var(--accent); }
-      button {
-        margin-top: 20px; width: 100%; padding: 13px; border: none; border-radius: 9px;
-        background: var(--accent); color: white; font-size: 15px; font-weight: 600; cursor: pointer;
-      }
-      button:disabled { opacity: 0.5; cursor: not-allowed; }
-      pre {
-        background: #0a0d13; border: 1px solid var(--line); border-radius: 10px; padding: 16px;
-        overflow: auto; font-size: 13px; margin: 0; white-space: pre-wrap; word-break: break-word;
-      }
-      .note { font-size: 12.5px; color: var(--muted); margin-top: 14px; line-height: 1.6; }
-      a { color: var(--accent); }
+
+      .wrap { max-width: 940px; margin: 0 auto; padding: 0 22px 90px; }
+
+      /* ---- top bar ---- */
+      nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0 10px; }
+      .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: -0.01em; }
+      .logo { width: 34px; height: 34px; border-radius: 10px; position: relative;
+        background: conic-gradient(from 200deg, var(--c2), var(--c1), var(--c3), var(--c2));
+        box-shadow: 0 0 24px rgba(109,92,255,0.5); }
+      .logo::after { content: ""; position: absolute; inset: 6px; border-radius: 6px; background: var(--bg); }
+      .brand small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+      .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 7px 13px;
+        border-radius: 999px; border: 1px solid var(--line-2); background: var(--glass);
+        backdrop-filter: blur(12px); color: var(--muted); }
+      .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px currentColor; }
+      .pill.live .dot { background: var(--green); }
+
+      /* ---- hero ---- */
+      .hero { padding: 46px 0 30px; text-align: center; }
+      .chip { display: inline-flex; align-items:center; gap:7px; font-size: 12.5px; color: var(--muted);
+        border: 1px solid var(--line-2); background: var(--glass); padding: 6px 14px; border-radius: 999px; backdrop-filter: blur(12px); }
+      .chip b { color: var(--c2); font-weight: 600; }
+      h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.04; margin: 20px 0 14px; letter-spacing: -0.03em; font-weight: 700; }
+      h1 .grad { background: linear-gradient(100deg, var(--c2), var(--c1) 45%, var(--c3));
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+      .hero p { color: var(--muted); max-width: 560px; margin: 0 auto; font-size: 16px; }
+
+      /* ---- cards ---- */
+      .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; margin-top: 34px; }
+      @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+      .card { position: relative; border-radius: 18px; padding: 1px;
+        background: linear-gradient(160deg, var(--line-2), transparent 40%); }
+      .card > .inner { background: var(--glass); backdrop-filter: blur(18px); border-radius: 17px; padding: 22px 24px;
+        border: 1px solid var(--line); height: 100%; }
+      .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 0 0 16px; font-weight: 600; }
+
+      label { display: block; font-size: 12.5px; color: var(--muted); margin: 15px 0 7px; }
+      .field { position: relative; }
+      input { width: 100%; padding: 12px 13px; border-radius: 11px; border: 1px solid var(--line-2);
+        background: rgba(8,12,22,0.6); color: var(--text); font-size: 13.5px; font-family: "JetBrains Mono", monospace; transition: border-color .15s, box-shadow .15s; }
+      input::placeholder { color: #57617c; }
+      input:focus { outline: none; border-color: var(--c1); box-shadow: 0 0 0 3px rgba(109,92,255,0.15); }
+
+      button { font-family: inherit; cursor: pointer; border: none; }
+      .btn-primary { width: 100%; margin-top: 22px; padding: 15px; border-radius: 13px; font-size: 15px; font-weight: 600; color: white;
+        background: linear-gradient(100deg, var(--c1), var(--c3)); position: relative; overflow: hidden;
+        box-shadow: 0 8px 30px rgba(109,92,255,0.35); transition: transform .12s, box-shadow .2s; }
+      .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 38px rgba(109,92,255,0.5); }
+      .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+      .connect-cta { width: 100%; padding: 14px; border-radius: 13px; font-size: 15px; font-weight: 600; color: white;
+        background: linear-gradient(100deg, var(--c2), var(--c1)); box-shadow: 0 8px 30px rgba(33,212,253,0.28); transition: transform .12s; }
+      .connect-cta:hover { transform: translateY(-1px); }
+
+      .acctbox { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 13px;
+        border: 1px solid var(--line-2); background: rgba(8,12,22,0.5); }
+      .acctbox .avatar { width: 38px; height: 38px; border-radius: 50%; flex: none;
+        background: conic-gradient(from 0deg, var(--c2), var(--c1), var(--c3), var(--c2)); box-shadow: 0 0 16px rgba(33,212,253,0.4); }
+      .acctbox .addr { font-size: 14px; font-weight: 500; }
+      .acctbox .sub { font-size: 12px; color: var(--green); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+      .acctbox .sub .d { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+      /* ---- stepper ---- */
+      .steps { list-style: none; margin: 0; padding: 0; }
+      .step { display: flex; gap: 13px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+      .step:last-child { border-bottom: none; }
+      .step .ic { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center;
+        font-size: 13px; border: 1px solid var(--line-2); color: var(--muted); background: rgba(8,12,22,0.5); transition: all .2s; }
+      .step .txt { font-size: 13.5px; }
+      .step .txt small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; font-family: "JetBrains Mono", monospace; word-break: break-all; }
+      .step.active .ic { border-color: var(--c2); color: var(--c2); box-shadow: 0 0 14px rgba(33,212,253,0.4); animation: pulse 1s ease-in-out infinite; }
+      .step.done .ic { background: var(--green); border-color: var(--green); color: #04150e; }
+      .step.error .ic { background: var(--red); border-color: var(--red); color: #1a0508; }
+      @keyframes pulse { 0%,100%{ box-shadow: 0 0 8px rgba(33,212,253,0.3) } 50%{ box-shadow: 0 0 18px rgba(33,212,253,0.7) } }
+      .spinner { width: 13px; height: 13px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg) } }
+
+      .outcome { margin-top: 16px; padding: 14px; border-radius: 12px; font-size: 13.5px; display: none; }
+      .outcome.ok { display: block; background: rgba(67,230,168,0.1); border: 1px solid rgba(67,230,168,0.4); color: var(--green); }
+      .outcome.err { display: block; background: rgba(255,107,129,0.08); border: 1px solid rgba(255,107,129,0.4); color: var(--red); }
+      .outcome .mono { display:block; margin-top: 6px; color: var(--text); opacity: .85; word-break: break-all; }
+
+      .note { font-size: 12px; color: var(--muted); margin-top: 16px; line-height: 1.65; }
+      a { color: var(--c2); }
+
+      /* ---- wallet modal ---- */
+      .modal-bg { position: fixed; inset: 0; z-index: 50; background: rgba(4,6,12,0.7); backdrop-filter: blur(6px);
+        display: none; align-items: center; justify-content: center; padding: 20px; }
+      .modal-bg.open { display: flex; }
+      .modal { width: 100%; max-width: 380px; border-radius: 20px; padding: 1px;
+        background: linear-gradient(160deg, var(--line-2), transparent); }
+      .modal .inner { background: #0b1020; border: 1px solid var(--line); border-radius: 19px; padding: 22px; }
+      .modal h3 { margin: 0 0 4px; font-size: 18px; }
+      .modal p { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
+      .wopt { display: flex; align-items: center; gap: 13px; width: 100%; padding: 13px 14px; margin-bottom: 10px;
+        border-radius: 13px; border: 1px solid var(--line-2); background: var(--glass-2); color: var(--text);
+        font-size: 14.5px; font-weight: 500; text-align: left; transition: border-color .15s, transform .1s; }
+      .wopt:hover { border-color: var(--c1); transform: translateY(-1px); }
+      .wopt img, .wopt .ph { width: 30px; height: 30px; border-radius: 8px; flex: none; }
+      .wopt .ph { display: grid; place-items: center; background: linear-gradient(135deg, var(--c2), var(--c1)); font-size: 14px; }
+      .wopt span.tag { margin-left: auto; font-size: 11px; color: var(--muted); font-weight: 400; }
+      .modal .close { position: relative; float: right; background: none; color: var(--muted); font-size: 20px; line-height: 1; margin-top: -4px; }
     </style>
   </head>
   <body>
+    <div class="bg"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+    <div class="grid-overlay"></div>
+
     <div class="wrap">
-      <header>
-        <span class="badge">Anvita Flow · Pharos L1</span>
-        <h1>RealFi Yield Marshall</h1>
-        <p>Allocate stablecoins from a ZK-KYC compliant wallet into a RealFi yield vault.</p>
-      </header>
-
-      <section class="panel">
-        <h2>Service status</h2>
-        <div class="statusgrid" id="status">
-          <div><span>Endpoint</span><span id="s-ok">checking…</span></div>
-          <div><span>Chain ID</span><span id="s-chain">—</span></div>
-          <div><span>Compliance registry</span><span id="s-reg">—</span></div>
-          <div><span>Signer</span><span id="s-signer">—</span></div>
-          <div><span>API key gate</span><span id="s-key">—</span></div>
-          <div><span>RPC</span><span id="s-rpc">—</span></div>
+      <nav>
+        <div class="brand">
+          <div class="logo"></div>
+          <div>RealFi Yield Marshall<small>Anvita Flow</small></div>
         </div>
+        <div class="pill" id="netpill"><span class="dot"></span><span id="netlabel">Not connected</span></div>
+      </nav>
+
+      <section class="hero">
+        <span class="chip">⚡ Autonomous RealFi allocation on <b>Pharos&nbsp;L1</b></span>
+        <h1>Marshal stablecoins into<br /><span class="grad">compliant RWA yield</span></h1>
+        <p>Connect a wallet, pass the on-chain ZK-KYC gate, and deposit into Centrifuge- or Morpho-style vaults — every step signed by you.</p>
       </section>
 
-      <section class="panel">
-        <h2>Execute allocation</h2>
-        <form id="form">
-          <label>Operator API key (Authorization: Bearer)</label>
-          <input id="apikey" type="password" placeholder="SKILL_API_KEY" autocomplete="off" />
+      <div class="grid2">
+        <!-- left: allocation form -->
+        <div class="card"><div class="inner">
+          <h2>Allocation</h2>
+          <div id="connectArea">
+            <button class="connect-cta" id="openModal">Connect Wallet</button>
+          </div>
+          <div id="acctArea" style="display:none;">
+            <div class="acctbox">
+              <div class="avatar"></div>
+              <div>
+                <div class="addr mono" id="acct">—</div>
+                <div class="sub"><span class="d"></span><span id="acctnet">Pharos Testnet · 688688</span></div>
+              </div>
+            </div>
+          </div>
 
-          <label>Source address (ZK-KYC compliant wallet)</label>
-          <input id="source_address" placeholder="0x…" />
+          <form id="form">
+            <label>Compliance registry (ZK-KYC)</label>
+            <div class="field"><input id="registry" placeholder="0x… registry contract" /></div>
+            <label>Target vault (ERC-4626)</label>
+            <div class="field"><input id="vault" placeholder="0x… RealFi vault" /></div>
+            <label>Stablecoin token</label>
+            <div class="field"><input id="token" placeholder="0x… e.g. USDC" /></div>
+            <label>Amount</label>
+            <div class="field"><input id="amount" placeholder="1500.50" /></div>
+            <button type="submit" class="btn-primary" id="submit" disabled>Connect a wallet first</button>
+          </form>
+          <p class="note">Your connected wallet is the source address. Keys never leave your device — each tx is signed in your wallet.</p>
+        </div></div>
 
-          <label>Target vault address (ERC-4626 RealFi vault)</label>
-          <input id="target_vault_address" placeholder="0x…" />
-
-          <label>Token address (stablecoin)</label>
-          <input id="token_address" placeholder="0x…" />
-
-          <label>Amount (human-readable, e.g. 1500.50)</label>
-          <input id="amount" placeholder="100.0" />
-
-          <button type="submit" id="submit">Allocate</button>
-        </form>
-        <p class="note">
-          This is an operator console — the API key is sent from your browser to gate the
-          endpoint, so treat it like a password and only open this page on a trusted device.
-          Calls only succeed once the registry, vault, and signer are configured server-side.
-        </p>
-      </section>
-
-      <section class="panel">
-        <h2>Result</h2>
-        <pre id="result">No call yet.</pre>
-      </section>
+        <!-- right: live stepper -->
+        <div class="card"><div class="inner">
+          <h2>Execution</h2>
+          <ul class="steps" id="steps">
+            <li class="step" data-k="compliance"><div class="ic">1</div><div class="txt">ZK-KYC compliance<small>verify source attestation</small></div></li>
+            <li class="step" data-k="asset"><div class="ic">2</div><div class="txt">Vault asset match<small>vault.asset() == token</small></div></li>
+            <li class="step" data-k="capacity"><div class="ic">3</div><div class="txt">Capacity &amp; balance<small>maxDeposit + balanceOf</small></div></li>
+            <li class="step" data-k="allowance"><div class="ic">4</div><div class="txt">Allowance<small>approve exact amount if short</small></div></li>
+            <li class="step" data-k="simulate"><div class="ic">5</div><div class="txt">Simulate deposit<small>dry-run before gas</small></div></li>
+            <li class="step" data-k="deposit"><div class="ic">6</div><div class="txt">Deposit<small>broadcast &amp; confirm</small></div></li>
+          </ul>
+          <div class="outcome" id="outcome"></div>
+        </div></div>
+      </div>
     </div>
 
-    <script>
-      function setDot(el, state, text) {
-        const cls = state === "ok" ? "ok" : state === "warn" ? "warn" : "bad";
-        el.innerHTML = '<span class="dot ' + cls + '"></span>' + text;
-      }
+    <!-- wallet picker modal -->
+    <div class="modal-bg" id="modalBg">
+      <div class="modal"><div class="inner">
+        <button class="close" id="closeModal">×</button>
+        <h3>Connect a wallet</h3>
+        <p>Choose how you'd like to connect to Pharos L1.</p>
+        <div id="walletOptions"></div>
+      </div></div>
+    </div>
 
-      async function loadHealth() {
-        try {
-          const r = await fetch("/api/health");
-          const h = await r.json();
-          setDot(document.getElementById("s-ok"), h.ok ? "ok" : "warn", h.ok ? "reachable" : "chain mismatch");
-          document.getElementById("s-chain").textContent =
-            h.chainId + (h.expectedChainId && h.chainId !== h.expectedChainId ? " (expected " + h.expectedChainId + ")" : "");
-          setDot(document.getElementById("s-reg"), h.complianceRegistryConfigured ? "ok" : "bad",
-            h.complianceRegistryConfigured ? "configured" : "missing");
-          setDot(document.getElementById("s-signer"), h.signerConfigured ? "ok" : "bad",
-            h.signerConfigured ? "configured" : "missing");
-          setDot(document.getElementById("s-key"), h.apiKeyConfigured ? "ok" : "bad",
-            h.apiKeyConfigured ? "enabled" : "OPEN — set SKILL_API_KEY");
-          document.getElementById("s-rpc").textContent = h.rpc || "default";
-        } catch (e) {
-          setDot(document.getElementById("s-ok"), "bad", "unreachable");
-        }
-      }
+    <script type="module">
+      import {
+        createPublicClient, createWalletClient, custom, http,
+        getAddress, parseUnits, defineChain, isAddress,
+      } from "https://esm.sh/viem@2.21.0";
 
-      document.getElementById("form").addEventListener("submit", async (ev) => {
-        ev.preventDefault();
-        const btn = document.getElementById("submit");
-        const out = document.getElementById("result");
-        const key = document.getElementById("apikey").value.trim();
-        const body = {
-          source_address: document.getElementById("source_address").value.trim(),
-          target_vault_address: document.getElementById("target_vault_address").value.trim(),
-          token_address: document.getElementById("token_address").value.trim(),
-          amount: document.getElementById("amount").value.trim(),
-        };
-        btn.disabled = true;
-        btn.textContent = "Allocating…";
-        out.textContent = "Submitting…";
-        try {
-          const r = await fetch("/api/allocate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-            body: JSON.stringify(body),
-          });
-          const json = await r.json();
-          out.textContent = "HTTP " + r.status + "\n\n" + JSON.stringify(json, null, 2);
-        } catch (e) {
-          out.textContent = "Request failed: " + e;
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Allocate";
-        }
+      // ⚠️ WalletConnect needs a free Project ID from https://cloud.reown.com
+      const WC_PROJECT_ID = "YOUR_WALLETCONNECT_PROJECT_ID";
+
+      const RPC = "https://testnet.dplabs-internal.com";
+      const PHAROS = defineChain({
+        id: 688688, name: "Pharos Testnet",
+        nativeCurrency: { name: "Pharos", symbol: "PHRS", decimals: 18 },
+        rpcUrls: { default: { http: [RPC] } }, testnet: true,
       });
+      const CHAIN_HEX = "0xa8230"; // 688688
 
-      loadHealth();
+      const erc20Abi = [
+        { type:"function", name:"decimals", stateMutability:"view", inputs:[], outputs:[{type:"uint8"}] },
+        { type:"function", name:"balanceOf", stateMutability:"view", inputs:[{name:"a",type:"address"}], outputs:[{type:"uint256"}] },
+        { type:"function", name:"allowance", stateMutability:"view", inputs:[{name:"o",type:"address"},{name:"s",type:"address"}], outputs:[{type:"uint256"}] },
+        { type:"function", name:"approve", stateMutability:"nonpayable", inputs:[{name:"s",type:"address"},{name:"v",type:"uint256"}], outputs:[{type:"bool"}] },
+      ];
+      const vaultAbi = [
+        { type:"function", name:"asset", stateMutability:"view", inputs:[], outputs:[{type:"address"}] },
+        { type:"function", name:"deposit", stateMutability:"nonpayable", inputs:[{name:"assets",type:"uint256"},{name:"receiver",type:"address"}], outputs:[{name:"shares",type:"uint256"}] },
+        { type:"function", name:"maxDeposit", stateMutability:"view", inputs:[{name:"r",type:"address"}], outputs:[{type:"uint256"}] },
+      ];
+      const registryAbi = [
+        { type:"function", name:"isVerified", stateMutability:"view", inputs:[{name:"a",type:"address"}], outputs:[{type:"bool"}] },
+      ];
+
+      const publicClient = createPublicClient({ chain: PHAROS, transport: http() });
+      let walletClient = null, account = null;
+
+      const $ = (id) => document.getElementById(id);
+      const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+
+      // ---- stepper helpers ----
+      function resetSteps() {
+        document.querySelectorAll(".step").forEach((s) => {
+          s.className = "step";
+          s.querySelector(".ic").textContent = s.querySelector(".ic").dataset.n || (s.querySelector(".ic").textContent);
+        });
+        $("outcome").className = "outcome"; $("outcome").innerHTML = "";
+      }
+      // capture original numbers
+      document.querySelectorAll(".step .ic").forEach((ic, i) => { ic.dataset.n = String(i + 1); });
+
+      function setStep(k, state, detail) {
+        const el = document.querySelector('.step[data-k="' + k + '"]');
+        if (!el) return;
+        el.className = "step " + state;
+        const ic = el.querySelector(".ic");
+        if (state === "active") ic.innerHTML = '<span class="spinner"></span>';
+        else if (state === "done") ic.textContent = "✓";
+        else if (state === "error") ic.textContent = "✕";
+        else ic.textContent = ic.dataset.n;
+        if (detail) { const s = el.querySelector("small"); if (s) s.textContent = detail; }
+      }
+      function outcome(ok, html) { const o = $("outcome"); o.className = "outcome " + (ok ? "ok" : "err"); o.innerHTML = html; }
+
+      // ---- Brand logos (inline SVG data URIs — always render, no network needed) ----
+      const METAMASK_ICON = "data:image/svg+xml;utf8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="#1c1a17"/><g transform="translate(6 7)"><path fill="#e2761b" stroke="#e2761b" stroke-linecap="round" stroke-linejoin="round" d="M27.6.5 16.2 8.9l2.1-5z"/><path fill="#e4761b" stroke="#e4761b" stroke-linecap="round" stroke-linejoin="round" d="m.6.5 11.3 8.5-2-5.1zM23.3 18.6l-3 4.6 6.5 1.8 1.9-6.3zM.4 18.7l1.8 6.3 6.5-1.8-3-4.6z"/><path fill="#e4761b" stroke="#e4761b" stroke-linecap="round" stroke-linejoin="round" d="m8.3 12.4-1.8 2.8 6.4.3-.2-6.9zm11.6 0-4.5-3.9-.1 7 6.4-.3zM8.7 23.2l3.9-1.9-3.4-2.6zm6.9-1.9 3.9 1.9-.5-4.5z"/><path fill="#d7c1b3" stroke="#d7c1b3" stroke-linecap="round" stroke-linejoin="round" d="m19.5 23.2-3.9-1.9.3 2.5v1.1zM8.7 23.2l3.6 1.7v-1.1l.3-2.5z"/><path fill="#233447" stroke="#233447" stroke-linecap="round" stroke-linejoin="round" d="m12.4 17.3-3.3-1 2.3-1.1zm3.4 0 1-2.1 2.4 1.1z"/><path fill="#cd6116" stroke="#cd6116" stroke-linecap="round" stroke-linejoin="round" d="m8.7 23.2.6-4.6-3.6.1zm10.2-4.6.5 4.6 3-4.5zm2.7-3.4-6.4.3.6 3.3 1-2.1 2.4 1.1zm-12.5 2.6 2.4-1.1 1 2.1.6-3.3-6.4-.3z"/><path fill="#e4751f" stroke="#e4751f" stroke-linecap="round" stroke-linejoin="round" d="m6.5 15.2 2.7 5.2-.1-2.6zm12.6 2.6-.1 2.6 2.7-5.2zm-6.2-2.3-.6 3.3.8 4 .2-5.3zm2.7 0-.3 2 .1 5.3.8-4z"/><path fill="#f6851b" stroke="#f6851b" stroke-linecap="round" stroke-linejoin="round" d="m15.6 17.3-.8 4 .6.4 3.4-2.6.1-2.6zm-7.1-.8.1 2.6 3.4 2.6.6-.4-.8-4z"/><path fill="#c0ad9e" stroke="#c0ad9e" stroke-linecap="round" stroke-linejoin="round" d="m15.7 24.9v-1.1l-.3-.3h-2.7l-.3.3v1.1l-3.6-1.7 1.3 1 2.6 1.8h2.8l2.6-1.8 1.3-1z"/><path fill="#161616" stroke="#161616" stroke-linecap="round" stroke-linejoin="round" d="m15.6 21.3-.6-.4h-1.8l-.6.4-.3 2.5.3-.3h2.7l.3.3z"/><path fill="#763d16" stroke="#763d16" stroke-linecap="round" stroke-linejoin="round" d="m28.1 9.5 1-4.7L27.6.5 15.6 9.4l4.3 3.9 6.1 1.8 1.4-1.6-.6-.4 1-.9-.8-.6 1-.7zM.1 4.8l1 4.7-.7.5 1 .7-.8.6 1 .9-.6.4 1.3 1.6 6.1-1.8 4.3-3.9L1.6.5z"/><path fill="#f6851b" stroke="#f6851b" stroke-linecap="round" stroke-linejoin="round" d="m26 14.4-6.1-1.8 1.8 2.8-2.7 5.2 3.6-.1h5.3zm-17.7-1.8-6.1 1.8-2 6.3h5.3l3.6.1-2.7-5.2zm7.3 2.7.4-7.2 1.9-5.2h-8.5l1.9 5.2.4 7.2.2 2.3v5.3h1.8v-5.3z"/></g></svg>'
+      );
+      const RABBY_ICON = "data:image/svg+xml;utf8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8697FF"/><stop offset="1" stop-color="#6E83F5"/></linearGradient></defs><rect width="40" height="40" rx="9" fill="url(#r)"/><path fill="#fff" d="M30.6 18.9c1.2-2.4-2.2-6.7-6-8.7-3.1-1.6-4.6-1.1-5.2-.6-1.3 1-.4 2.7 1.3 3.7 3.6 2.1 6.4 1.5 7.6 2.4-2.7 1.6-6.2 1.2-8.3.3-1.9-.8-5.3-2.2-7.6.6-2 2.5-1.3 5.5 1.5 7.4 3.7 2.5 8 2 9.7 1.2-1.7 2.8-5.6 3.2-7.7 2.6.8 1.5 3.4 2.6 6.1 1.6 1.4-.5 2.6-1.6 3.4-3.5 1.4.3 2.9-.3 3.6-1.6-.7-.2-1.3-.6-1.8-1.2 1.2-.4 2.5-1.2 3.3-2.3-.3-.1-.7-.2-1-.4 1.1-.6 1.9-1.6 2.6-2.8-.4 0-.8.1-1.3 0z"/><circle cx="22.5" cy="14.4" r="1" fill="#6E83F5"/></svg>'
+      );
+
+      // ---- EIP-6963 wallet discovery (captures the real provider if installed) ----
+      const discovered = new Map(); // rdns -> { info, provider }
+      window.addEventListener("eip6963:announceProvider", (e) => {
+        const d = e.detail; if (!discovered.has(d.info.rdns)) { discovered.set(d.info.rdns, d); renderOptions(); }
+      });
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+      // Always-shown wallets. We use the extension's announced provider when present,
+      // else a legacy window.ethereum match, else send the user to install.
+      const KNOWN = [
+        { rdns: "io.metamask", name: "MetaMask", icon: METAMASK_ICON, install: "https://metamask.io/download/", legacy: (p) => p && p.isMetaMask && !p.isRabby },
+        { rdns: "io.rabby",    name: "Rabby",    icon: RABBY_ICON,    install: "https://rabby.io/",              legacy: (p) => p && p.isRabby },
+      ];
+
+      function pickLegacy(test) {
+        const eth = window.ethereum;
+        if (!eth) return null;
+        if (Array.isArray(eth.providers)) return eth.providers.find(test) || null;
+        return test(eth) ? eth : null;
+      }
+
+      function option({ label, icon, tag, onClick }) {
+        const b = document.createElement("button");
+        b.className = "wopt";
+        const img = document.createElement("img");
+        img.alt = label; img.src = icon;
+        const ph = document.createElement("div");
+        ph.className = "ph"; ph.textContent = label[0]; ph.style.display = "none";
+        img.addEventListener("error", () => { img.style.display = "none"; ph.style.display = "grid"; });
+        b.appendChild(img); b.appendChild(ph);
+        const span = document.createElement("span"); span.textContent = label; b.appendChild(span);
+        if (tag) { const t = document.createElement("span"); t.className = "tag"; t.textContent = tag; b.appendChild(t); }
+        b.addEventListener("click", () => { closeModal(); Promise.resolve(onClick()).catch((err) => fail(err)); });
+        return b;
+      }
+
+      function renderOptions() {
+        const box = $("walletOptions"); box.innerHTML = "";
+
+        for (const w of KNOWN) {
+          const found = discovered.get(w.rdns);
+          const provider = found ? found.provider : pickLegacy(w.legacy);
+          const installed = Boolean(provider);
+          box.appendChild(option({
+            label: w.name,
+            icon: found ? found.info.icon : w.icon, // real extension icon if detected
+            tag: installed ? "Detected" : "Install",
+            onClick: installed
+              ? () => connectInjected(provider)
+              : async () => window.open(w.install, "_blank", "noopener"),
+          }));
+        }
+
+        // Any other injected wallets that announced themselves (Coinbase, etc.).
+        for (const { info, provider } of discovered.values()) {
+          if (KNOWN.some((w) => w.rdns === info.rdns)) continue;
+          box.appendChild(option({ label: info.name, icon: info.icon, tag: "Detected", onClick: () => connectInjected(provider) }));
+        }
+
+        box.appendChild(option({ label: "WalletConnect", icon: WALLETCONNECT_ICON, tag: "QR · Mobile", onClick: connectWalletConnect }));
+      }
+      const WALLETCONNECT_ICON = "data:image/svg+xml;utf8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="#3b99fc"/><path fill="#fff" d="M12.3 15.4c4.2-4.1 11.1-4.1 15.4 0l.5.5c.2.2.2.5 0 .7l-1.7 1.7c-.1.1-.3.1-.4 0l-.7-.7c-3-2.9-7.8-2.9-10.7 0l-.8.7c-.1.1-.3.1-.4 0l-1.7-1.7c-.2-.2-.2-.5 0-.7zm19 3.6 1.5 1.5c.2.2.2.5 0 .7l-6.9 6.8c-.2.2-.5.2-.7 0l-4.9-4.8c0-.1-.1-.1-.2 0l-4.9 4.8c-.2.2-.5.2-.7 0l-6.9-6.8c-.2-.2-.2-.5 0-.7l1.5-1.5c.2-.2.5-.2.7 0l4.9 4.8c0 .1.1.1.2 0l4.9-4.8c.2-.2.5-.2.7 0l4.9 4.8c0 .1.1.1.2 0l4.9-4.8c.2-.2.5-.2.7 0z"/></svg>'
+      );
+      renderOptions();
+
+      const openModal = () => $("modalBg").classList.add("open");
+      const closeModal = () => $("modalBg").classList.remove("open");
+      $("openModal").addEventListener("click", openModal);
+      $("closeModal").addEventListener("click", closeModal);
+      $("modalBg").addEventListener("click", (e) => { if (e.target === $("modalBg")) closeModal(); });
+
+      async function ensurePharos(provider) {
+        try { await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] }); }
+        catch (err) {
+          if (err && err.code === 4902) await provider.request({ method: "wallet_addEthereumChain", params: [{
+            chainId: CHAIN_HEX, chainName: "Pharos Testnet",
+            nativeCurrency: { name: "Pharos", symbol: "PHRS", decimals: 18 }, rpcUrls: [RPC] }] });
+          else throw err;
+        }
+      }
+      function finalize(provider, addr) {
+        account = getAddress(addr);
+        walletClient = createWalletClient({ account, chain: PHAROS, transport: custom(provider) });
+        $("acct").textContent = short(account);
+        $("connectArea").style.display = "none";
+        $("acctArea").style.display = "block";
+        $("netpill").classList.add("live"); $("netlabel").textContent = "Pharos · " + short(account);
+        $("submit").disabled = false; $("submit").textContent = "Allocate";
+        provider.on?.("accountsChanged", () => location.reload());
+        provider.on?.("chainChanged", () => location.reload());
+      }
+      async function connectInjected(provider) {
+        const [addr] = await provider.request({ method: "eth_requestAccounts" });
+        await ensurePharos(provider); finalize(provider, addr);
+      }
+      async function connectWalletConnect() {
+        if (WC_PROJECT_ID === "YOUR_WALLETCONNECT_PROJECT_ID") {
+          outcome(false, "WalletConnect needs a Project ID — create one free at <a href='https://cloud.reown.com' target='_blank'>cloud.reown.com</a> and paste it into <span class='mono'>WC_PROJECT_ID</span>.");
+          return;
+        }
+        const { EthereumProvider } = await import("https://esm.sh/@walletconnect/ethereum-provider@2.17.0");
+        const wc = await EthereumProvider.init({
+          projectId: WC_PROJECT_ID, chains: [688688], optionalChains: [688688], showQrModal: true,
+          rpcMap: { 688688: RPC },
+          metadata: { name: "RealFi Yield Marshall", description: "Allocate stablecoins into RealFi yield vaults on Pharos L1.", url: window.location.origin, icons: [] },
+        });
+        await wc.connect(); finalize(wc, wc.accounts[0]);
+      }
+
+      function fail(err) {
+        const msg = err && err.shortMessage ? err.shortMessage : (err && err.message ? err.message : String(err));
+        outcome(false, "❌ " + msg);
+      }
+
+      // ---- allocation flow ----
+      function requireAddr(v, label) { if (!isAddress(v)) throw new Error(label + " is not a valid address"); return getAddress(v); }
+
+      $("form").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        if (!walletClient || !account) { openModal(); return; }
+        const b = $("submit"); b.disabled = true; b.textContent = "Working…"; resetSteps();
+        try {
+          const registry = requireAddr($("registry").value.trim(), "Registry");
+          const vault = requireAddr($("vault").value.trim(), "Vault");
+          const token = requireAddr($("token").value.trim(), "Token");
+          const amountStr = $("amount").value.trim();
+          if (!/^[0-9]+(\.[0-9]+)?$/.test(amountStr) || Number(amountStr) <= 0) throw new Error("Amount must be a positive decimal");
+
+          setStep("compliance", "active");
+          const verified = await publicClient.readContract({ address: registry, abi: registryAbi, functionName: "isVerified", args: [account] });
+          if (!verified) { setStep("compliance", "error", "no valid ZK-KYC attestation"); throw new Error("NOT_COMPLIANT: source wallet failed ZK-KYC"); }
+          setStep("compliance", "done", "attestation valid");
+
+          setStep("asset", "active");
+          const [decimals, vaultAsset] = await Promise.all([
+            publicClient.readContract({ address: token, abi: erc20Abi, functionName: "decimals" }),
+            publicClient.readContract({ address: vault, abi: vaultAbi, functionName: "asset" }),
+          ]);
+          if (getAddress(vaultAsset) !== token) { setStep("asset", "error", "vault wants " + short(getAddress(vaultAsset))); throw new Error("Vault asset mismatch"); }
+          const amountWei = parseUnits(amountStr, decimals);
+          setStep("asset", "done", "token accepted · " + decimals + " decimals");
+
+          setStep("capacity", "active");
+          const [maxDep, balance] = await Promise.all([
+            publicClient.readContract({ address: vault, abi: vaultAbi, functionName: "maxDeposit", args: [account] }),
+            publicClient.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [account] }),
+          ]);
+          if (amountWei > maxDep) { setStep("capacity", "error", "exceeds vault cap"); throw new Error("Amount exceeds maxDeposit"); }
+          if (balance < amountWei) { setStep("capacity", "error", "insufficient balance"); throw new Error("INSUFFICIENT_BALANCE"); }
+          setStep("capacity", "done", "capacity + balance ok");
+
+          setStep("allowance", "active");
+          const allowance = await publicClient.readContract({ address: token, abi: erc20Abi, functionName: "allowance", args: [account, vault] });
+          if (allowance < amountWei) {
+            setStep("allowance", "active", "sign approve in wallet…");
+            const h = await walletClient.writeContract({ address: token, abi: erc20Abi, functionName: "approve", args: [vault, amountWei] });
+            await publicClient.waitForTransactionReceipt({ hash: h });
+            setStep("allowance", "done", "approved " + short(h));
+          } else setStep("allowance", "done", "already sufficient");
+
+          setStep("simulate", "active");
+          const { request, result } = await publicClient.simulateContract({ account, address: vault, abi: vaultAbi, functionName: "deposit", args: [amountWei, account] });
+          setStep("simulate", "done", "expected shares " + result);
+
+          setStep("deposit", "active", "sign deposit in wallet…");
+          const depositHash = await walletClient.writeContract(request);
+          setStep("deposit", "active", "broadcast " + short(depositHash));
+          const receipt = await publicClient.waitForTransactionReceipt({ hash: depositHash });
+          if (receipt.status !== "success") { setStep("deposit", "error", "reverted on-chain"); throw new Error("Deposit reverted: " + depositHash); }
+          setStep("deposit", "done", "confirmed");
+          outcome(true, "✅ Allocation complete — received <b>" + result + "</b> vault shares.<span class='mono'>" + depositHash + "</span>");
+        } catch (err) {
+          fail(err);
+        } finally { b.disabled = false; b.textContent = "Allocate"; }
+      });
     </script>
   </body>
 </html>

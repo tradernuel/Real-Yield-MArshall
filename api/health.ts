@@ -1,18 +1,18 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { createPharosPublicClient } from "../dist/index.js";
+import { createPharosPublicClient, pharosChain } from "../dist/index.js";
 
 /**
  * GET /api/health
  *
  * Unauthenticated, read-only. Confirms the function can reach the Pharos RPC
- * and reports the live chain id vs. what the skill is configured for (2525).
+ * and reports the live chain id vs. the configured network (PHAROS_NETWORK).
  * Use this right after deploy to validate PHAROS_RPC_URL before sending funds.
  */
 export default async function handler(
   _req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
-  const expectedChainId = 2525;
+  const expectedChainId = pharosChain.id;
   try {
     const client = createPharosPublicClient(process.env.PHAROS_RPC_URL);
     const chainId = await client.getChainId();

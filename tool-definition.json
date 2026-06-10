@@ -4,9 +4,10 @@
   "description": "Allocates assets from a specified ZK-KYC compliant wallet address to a selected RealFi yield vault on Pharos L1.",
   "category": "realfi.yield",
   "network": {
-    "name": "Pharos Devnet",
-    "chainId": 2525,
-    "rpcUrl": "https://devnet.dplabs-internal.com"
+    "name": "Pharos",
+    "chainId": 1672,
+    "rpcUrl": "https://mainnet.dplabs-internal.com",
+    "note": "Default mainnet (1672). Set PHAROS_NETWORK=testnet for 688688 or atlantic for 688689; override RPC via PHAROS_RPC_URL."
   },
   "input_schema": {
     "type": "object",

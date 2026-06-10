@@ -11,11 +11,19 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist", "tool-definition.json"],
+  "files": ["dist", "scripts", "tool-definition.json", "SKILL.md", "AGENTS.md"],
+  "bin": { "realfi-marshall": "scripts/cli.ts" },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "skill": "tsx scripts/cli.ts",
+    "discover": "tsx scripts/cli.ts discover",
+    "drag": "tsx scripts/cli.ts drag",
+    "risk": "tsx scripts/cli.ts risk",
+    "position": "tsx scripts/cli.ts position",
+    "allocate": "tsx scripts/cli.ts allocate",
+    "withdraw": "tsx scripts/cli.ts withdraw"
   },
   "keywords": ["pharos", "realfi", "rwa", "agent-skill", "anvita", "viem", "defi"],
   "license": "MIT",
@@ -23,7 +31,9 @@
     "viem": "^2.21.0"
   },
   "devDependencies": {
+    "@types/node": "^20.14.0",
     "@vercel/node": "^3.2.0",
+    "tsx": "^4.19.0",
     "typescript": "^5.5.0"
   },
   "engines": {

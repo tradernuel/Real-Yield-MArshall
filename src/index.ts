@@ -2,7 +2,7 @@ import { executeAllocation, executeBatchAllocations } from "./allocation.js";
 import { createPharosPublicClient, validateArgs } from "./clients.js";
 import { verifyCompliance } from "./compliance.js";
 import { AllocationError } from "./errors.js";
-import { pharosDevnet } from "./config/chains.js";
+import { pharosChain, pharosMainnet, pharosTestnet } from "./config/chains.js";
 import { createExecutionContextFromEnv } from "./runtime/context.js";
 import type {
   AllocationResult,
@@ -93,7 +93,9 @@ export {
   validateArgs,
   createPharosPublicClient,
   createExecutionContextFromEnv,
-  pharosDevnet,
+  pharosChain,
+  pharosMainnet,
+  pharosTestnet,
   AllocationError,
 };
 export type {

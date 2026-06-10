@@ -1,6 +1,6 @@
 import { createPublicClient, http, getAddress, isAddress } from "viem";
 import type { PublicClient } from "viem";
-import { pharosDevnet } from "./config/chains.js";
+import { pharosChain } from "./config/chains.js";
 import { AllocationError } from "./errors.js";
 import type { AllocationParams, RawAllocationArgs } from "./types.js";
 
@@ -10,7 +10,7 @@ import type { AllocationParams, RawAllocationArgs } from "./types.js";
  */
 export function createPharosPublicClient(rpcUrl?: string): PublicClient {
   return createPublicClient({
-    chain: pharosDevnet,
+    chain: pharosChain,
     transport: http(rpcUrl),
     // Batching plays well with Pharos' high-throughput read path.
     batch: { multicall: true },

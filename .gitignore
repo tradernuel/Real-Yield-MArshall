@@ -7,6 +7,7 @@ dist/
 # Secrets / env — never commit keys or RPC credentials
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 
